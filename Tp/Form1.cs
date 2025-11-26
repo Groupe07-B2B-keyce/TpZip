@@ -15,100 +15,92 @@ namespace Tp
             treeViewFolders.ImageList = imageListIcons;
             listViewFiles.SmallImageList = imageListIcons;
 
-            // Ajout des disques
-            foreach (var drive in DriveInfo.GetDrives())
-            {
-                TreeNode node = new TreeNode(drive.Name);
-                node.Tag = drive.RootDirectory.FullName;
+			// ==================== CE PC + DOSSIERS SPÉCIAUX ====================
+			TreeNode cePcNode = new TreeNode("Ce PC");
+			cePcNode.ImageIndex = 4;           // Change en 1 si tu n’as pas d’icône spéciale
+			cePcNode.SelectedImageIndex = 4;
+			cePcNode.Tag = "CE_PC";
+			treeViewFolders.Nodes.Add(cePcNode);
 
-                node.ImageIndex = 1;         // icône disque
-                node.SelectedImageIndex = 1;
+			// ================= CE PC + BUREAU + DOCUMENTS + IMAGES etc. =================
+			TreeNode cePc = new TreeNode("Ce PC");
+			cePc.ImageIndex = 1;           // tu n’as pas d’icône spéciale → on met 1 (disque)
+			cePc.SelectedImageIndex = 1;
+			cePc.Tag = "CE_PC";
+			treeViewFolders.Nodes.Add(cePc);
 
-                node.Nodes.Add("*"); // sous-nœud temporaire pour permettre l'expansion
+			// Bureau
+			string bureau = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
+			TreeNode nBureau = new TreeNode("Bureau");
+			nBureau.Tag = bureau;
+			nBureau.ImageIndex = 0;
+			nBureau.SelectedImageIndex = 0;
+			nBureau.Nodes.Add("*");
+			cePc.Nodes.Add(nBureau);
 
-                treeViewFolders.Nodes.Add(node);
-            }
+			// Documents
+			string docs = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+			TreeNode nDocs = new TreeNode("Documents");
+			nDocs.Tag = docs;
+			nDocs.ImageIndex = 0;
+			nDocs.SelectedImageIndex = 0;
+			nDocs.Nodes.Add("*");
+			cePc.Nodes.Add(nDocs);
 
-            // Dans BeforeExpand : sous-dossiers
-            listViewFiles.Columns.Add("Nom", 400);
+			// Téléchargements
+			string dl = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) + "\\Downloads";
+			if (Directory.Exists(dl))
+			{
+				TreeNode nDl = new TreeNode("Téléchargements");
+				nDl.Tag = dl;
+				nDl.ImageIndex = 0;
+				nDl.SelectedImageIndex = 0;
+				nDl.Nodes.Add("*");
+				cePc.Nodes.Add(nDl);
+			}
+
+			// Images
+			string img = Environment.GetFolderPath(Environment.SpecialFolder.MyPictures);
+			TreeNode nImg = new TreeNode("Images");
+			nImg.Tag = img;
+			nImg.ImageIndex = 0;
+			nImg.SelectedImageIndex = 0;
+			nImg.Nodes.Add("*");
+			cePc.Nodes.Add(nImg);
+
+			// Disques (C:, D: etc.)
+			foreach (var drive in DriveInfo.GetDrives())
+			{
+				if (drive.IsReady)
+				{
+					TreeNode d = new TreeNode(drive.Name);
+					d.Tag = drive.RootDirectory.FullName;
+					d.ImageIndex = 1;
+					d.SelectedImageIndex = 1;
+					d.Nodes.Add("*");
+					cePc.Nodes.Add(d);
+				}
+
+				txtPath.TextChanged += txtPath_TextChanged;
+			}
+
+			cePc.Expand(); // on déplie "Ce PC" au démarrage
+
+			// Dans BeforeExpand : sous-dossiers
+			listViewFiles.Columns.Add("Nom", 400);
             listViewFiles.Columns.Add("Taille", 100);
         }
 
-        private void treeViewFolders_AfterSelect(object sender, TreeViewEventArgs e)
-        {
-            listViewFiles.Items.Clear();
-            string? path = e.Node.Tag.ToString();
-            txtPath.Text = path;
-            try
-            {
-                //
-                // 1️⃣ AFFICHER LES DOSSIERS
-                //
-                // Dossiers
-                foreach (var dir in Directory.GetDirectories(path))
-                {
-                    DirectoryInfo info = new DirectoryInfo(dir);
-                    ListViewItem item = new ListViewItem(info.Name);
-                    item.SubItems.Add("<📁Dossier>");
-                    item.Tag = info.FullName;
-                    item.ImageIndex = 0; // icône dossier
-                    listViewFiles.Items.Add(item);
-                }
+		private void treeViewFolders_AfterSelect(object sender, TreeViewEventArgs e)
+		{
+			string path = e.Node.Tag?.ToString() ?? "";
+			if (Directory.Exists(path))
+			{
+				LoadDirectory(path);
+			}
+		}
 
-                // Fichiers
-                foreach (var file in Directory.GetFiles(path))
-                {
-                    FileInfo info = new FileInfo(file);
-                    ListViewItem item = new ListViewItem(info.Name);
-
-                    // Taille
-                    long size = info.Length;
-                    string displaySize = size > 1024 * 1024
-                        ? (size / (1024 * 1024.0)).ToString("0.00") + " Mo"
-                        : (size / 1024.0).ToString("0") + " Ko";
-                    item.SubItems.Add(displaySize);
-
-                    item.Tag = info.FullName;
-
-                    // Choix de l’icône
-                    if (info.Extension.Equals(".keyce", StringComparison.OrdinalIgnoreCase))
-                        item.ImageIndex = 3; // icône .keyce
-                    else
-                        item.ImageIndex = 2; // icône fichier générique
-
-                    listViewFiles.Items.Add(item);
-                }
-
-                //
-                // 2️⃣ AFFICHER LES FICHIERS
-                //
-                foreach (var file in Directory.GetFiles(path))
-                {
-                    FileInfo info = new FileInfo(file);
-
-                    ListViewItem item = new ListViewItem(info.Name);
-
-                    long size = info.Length;
-                    string displaySize;
-
-                    if (size > 1024 * 1024 * 1024)
-                        displaySize = (size / (1024 * 1024 * 1024.0)).ToString("0.00") + " Go";
-                    else if (size > 1024 * 1024)
-                        displaySize = (size / (1024 * 1024.0)).ToString("0.00") + " Mo";
-                    else
-                        displaySize = (size / 1024.0).ToString("0") + " Ko";
-
-                    item.SubItems.Add(displaySize);
-
-                    item.Tag = info.FullName + "|FILE"; // On note que c'est un fichier
-
-                    listViewFiles.Items.Add(item);
-                }
-            }
-            catch { }
-        }
-
-        private void treeViewFolders_BeforeExpand(object sender, TreeViewCancelEventArgs e)
+		private void treeViewFolders_BeforeExpand(object sender, TreeViewCancelEventArgs e)
         {
             TreeNode node = e.Node;
             if (node.Nodes.Count == 1 && node.Nodes[0].Text == "*")
@@ -237,90 +229,91 @@ namespace Tp
             if (Directory.Exists(path))
                 txtPath.Text = path;
         }
-        private void listViewFiles_MouseDoubleClick(object sender, MouseEventArgs e)
-        {
-            if (listViewFiles.SelectedItems.Count == 0)
-                return;
+		private void listViewFiles_MouseDoubleClick(object sender, MouseEventArgs e)
+		{
+			if (listViewFiles.SelectedItems.Count == 0) return;
 
-            ListViewItem item = listViewFiles.SelectedItems[0];
-            string path = item.Tag.ToString();
+			string path = listViewFiles.SelectedItems[0].Tag.ToString();
 
-            if (Directory.Exists(path))
-            {
-                // Si c’est un dossier → on charge son contenu
-                txtPath.Text = path;
-                LoadDirectory(path);
-            }
-            else if (File.Exists(path))
-            {
-                try
-                {
-                    // Ouvre le fichier avec l'application par défaut
-                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo()
-                    {
-                        FileName = path,
-                        UseShellExecute = true // IMPORTANT pour utiliser l'application par défaut
-                    });
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show("Impossible d'ouvrir le fichier : " + ex.Message);
-                }
-            }
-        }
+			if (Directory.Exists(path))
+			{
+				LoadDirectory(path);
+			}
+			else if (File.Exists(path))
+			{
+				try
+				{
+					System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+					{
+						FileName = path,
+						UseShellExecute = true
+					});
+				}
+				catch (Exception ex)
+				{
+					MessageBox.Show("Impossible d'ouvrir le fichier :\n" + ex.Message);
+				}
+			}
+		}
 
 
-        private void LoadDirectory(string path)
-        {
-            listViewFiles.Items.Clear();
+		private void LoadDirectory(string path)
+		{
+			listViewFiles.Items.Clear();
+			txtPath.Text = path;
+			txtPath.Tag = path;   // ← indispensable pour que la recherche sache où chercher
 
-            // 🔹 Dossiers
-            // Dossiers
-            foreach (var dir in Directory.GetDirectories(path))
-            {
-                DirectoryInfo info = new DirectoryInfo(dir);
-                ListViewItem item = new ListViewItem(info.Name);
-                item.SubItems.Add("<📁Dossier>");
-                item.Tag = info.FullName;
-                item.ImageIndex = 0; // icône dossier
-                listViewFiles.Items.Add(item);
-            }
+			try
+			{
+				// === DOSSIERS ===
+				foreach (var dir in Directory.GetDirectories(path))
+				{
+					DirectoryInfo info = new DirectoryInfo(dir);
+					ListViewItem item = new ListViewItem(info.Name);
+					item.SubItems.Add("<Dossier>");
+					item.Tag = info.FullName;
+					item.ImageIndex = 0;
+					listViewFiles.Items.Add(item);
+				}
 
-            // Fichiers
-            foreach (var file in Directory.GetFiles(path))
-            {
-                FileInfo info = new FileInfo(file);
-                ListViewItem item = new ListViewItem(info.Name);
+				// === FICHIERS ===
+				foreach (var file in Directory.GetFiles(path))
+				{
+					FileInfo info = new FileInfo(file);
+					ListViewItem item = new ListViewItem(info.Name);
 
-                // Taille
-                long size = info.Length;
-                string displaySize = size > 1024 * 1024
-                    ? (size / (1024 * 1024.0)).ToString("0.00") + " Mo"
-                    : (size / 1024.0).ToString("0") + " Ko";
-                item.SubItems.Add(displaySize);
+					// Taille jolie (comme Windows)
+					string sizeText;
+					if (info.Length >= 1024L * 1024 * 1024)
+						sizeText = (info.Length / (1024.0 * 1024 * 1024)).ToString("0.00") + " Go";
+					else if (info.Length >= 1024 * 1024)
+						sizeText = (info.Length / (1024.0 * 1024)).ToString("0.00") + " Mo";
+					else if (info.Length >= 1024)
+						sizeText = (info.Length / 1024.0).ToString("0") + " Ko";
+					else
+						sizeText = info.Length + " o";
 
-                item.Tag = info.FullName;
+					item.SubItems.Add(sizeText);
+					item.Tag = info.FullName;
 
-                // Choix de l’icône
-                if (info.Extension.Equals(".keyce", StringComparison.OrdinalIgnoreCase))
-                    item.ImageIndex = 3; // icône .keyce
-                else
-                    item.ImageIndex = 2; // icône fichier générique
+					if (info.Extension.Equals(".keyce", StringComparison.OrdinalIgnoreCase))
+						item.ImageIndex = 3;
+					else
+						item.ImageIndex = 2;
 
-                listViewFiles.Items.Add(item);
-            }
-
-            // 🔹 Fichiers
-            foreach (var file in Directory.GetFiles(path))
-            {
-                FileInfo info = new FileInfo(file);
-                ListViewItem item = new ListViewItem(info.Name);
-                item.SubItems.Add((info.Length / 1024) + " Ko");
-                item.Tag = info.FullName;
-                listViewFiles.Items.Add(item);
-            }
-        }
-        private void btnUnzip_Click(object sender, EventArgs e)
+					listViewFiles.Items.Add(item);
+				}
+			}
+			catch (UnauthorizedAccessException)
+			{
+				MessageBox.Show("Accès refusé à ce dossier.", "Erreur d'accès", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+			}
+			catch (Exception ex)
+			{
+				MessageBox.Show("Erreur : " + ex.Message);
+			}
+		}
+		private void btnUnzip_Click(object sender, EventArgs e)
         {
             // Vérifier qu’un fichier est sélectionné
             if (listViewFiles.SelectedItems.Count == 0)
@@ -365,5 +358,62 @@ namespace Tp
             LoadDirectory(parentPath);
         }
 
-    }
+
+		private void txtPath_TextChanged(object sender, EventArgs e)
+		{
+			string saisie = txtPath.Text.Trim();
+
+			// Si c'est un chemin valide → on y va directement
+			if (Directory.Exists(saisie))
+			{
+				LoadDirectory(saisie);
+				return;
+			}
+
+			// Sinon c'est une recherche dans le dossier actuel
+			string dossierActuel = txtPath.Tag as string;
+			if (string.IsNullOrEmpty(dossierActuel) || !Directory.Exists(dossierActuel))
+				return;
+
+			listViewFiles.Items.Clear();
+
+			if (string.IsNullOrEmpty(saisie))
+			{
+				LoadDirectory(dossierActuel);
+				return;
+			}
+
+			try
+			{
+				foreach (string d in Directory.GetDirectories(dossierActuel))
+				{
+					if (Path.GetFileName(d).IndexOf(saisie, StringComparison.OrdinalIgnoreCase) >= 0)
+					{
+						ListViewItem i = new ListViewItem(Path.GetFileName(d));
+						i.SubItems.Add("<Dossier>");
+						i.Tag = d;
+						i.ImageIndex = 0;
+						listViewFiles.Items.Add(i);
+					}
+				}
+
+				foreach (string f in Directory.GetFiles(dossierActuel))
+				{
+					FileInfo fi = new FileInfo(f);
+					if (fi.Name.IndexOf(saisie, StringComparison.OrdinalIgnoreCase) >= 0)
+					{
+						ListViewItem i = new ListViewItem(fi.Name);
+						i.SubItems.Add(fi.Length < 1024 ? fi.Length + " o" :
+									   fi.Length < 1048576 ? Math.Round(fi.Length / 1024.0) + " Ko" :
+									   Math.Round(fi.Length / 1048576.0, 2) + " Mo");
+						i.Tag = f;
+						i.ImageIndex = fi.Extension.Equals(".keyce", StringComparison.OrdinalIgnoreCase) ? 3 : 2;
+						listViewFiles.Items.Add(i);
+					}
+				}
+			}
+			catch { }
+		}
+	}
+
 }
