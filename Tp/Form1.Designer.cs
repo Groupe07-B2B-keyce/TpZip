@@ -32,12 +32,20 @@
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(Form1));
             listViewFiles = new ListView();
             treeViewFolders = new TreeView();
-            btnZip = new Button();
             txtPath = new TextBox();
-            btnUnzip = new Button();
             btnUp = new Button();
             textBox1 = new TextBox();
             imageListIcons = new ImageList(components);
+            button1 = new Button();
+            toolStrip1 = new ToolStrip();
+            btnZip = new ToolStripButton();
+            btnUnzip = new ToolStripButton();
+            btnShare = new ToolStripButton();
+            SeparatorReseau = new ToolStripSeparator();
+            Autre = new ToolStripSeparator();
+            toolStripButton1 = new ToolStripButton();
+            toolStripButton2 = new ToolStripButton();
+            toolStrip1.SuspendLayout();
             SuspendLayout();
             // 
             // listViewFiles
@@ -64,18 +72,6 @@
             treeViewFolders.BeforeExpand += treeViewFolders_BeforeExpand;
             treeViewFolders.AfterSelect += treeViewFolders_AfterSelect;
             // 
-            // btnZip
-            // 
-            btnZip.BackgroundImage = Properties.Resources.Polish_20251123_114023688;
-            btnZip.BackgroundImageLayout = ImageLayout.Stretch;
-            btnZip.Cursor = Cursors.Hand;
-            btnZip.Location = new Point(12, 14);
-            btnZip.Name = "btnZip";
-            btnZip.Size = new Size(84, 74);
-            btnZip.TabIndex = 2;
-            btnZip.UseVisualStyleBackColor = true;
-            btnZip.Click += btnZip_Click;
-            // 
             // txtPath
             // 
             txtPath.BackColor = Color.FromArgb(192, 192, 255);
@@ -84,17 +80,7 @@
             txtPath.Name = "txtPath";
             txtPath.Size = new Size(756, 23);
             txtPath.TabIndex = 3;
-            // 
-            // btnUnzip
-            // 
-            btnUnzip.BackgroundImage = Properties.Resources.Screenshot_20251123_142340_Google;
-            btnUnzip.BackgroundImageLayout = ImageLayout.Stretch;
-            btnUnzip.Location = new Point(102, 14);
-            btnUnzip.Name = "btnUnzip";
-            btnUnzip.Size = new Size(76, 74);
-            btnUnzip.TabIndex = 4;
-            btnUnzip.UseVisualStyleBackColor = true;
-            btnUnzip.Click += btnUnzip_Click;
+            txtPath.TextChanged += txtPath_TextChanged;
             // 
             // btnUp
             // 
@@ -114,13 +100,13 @@
             textBox1.BackColor = Color.White;
             textBox1.BorderStyle = BorderStyle.None;
             textBox1.Cursor = Cursors.IBeam;
-            textBox1.Font = new Font("MS Reference Sans Serif", 9F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            textBox1.Location = new Point(25, 85);
+            textBox1.Font = new Font("Book Antiqua", 12F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            textBox1.Location = new Point(23, 81);
             textBox1.Margin = new Padding(1);
             textBox1.Name = "textBox1";
-            textBox1.Size = new Size(219, 15);
+            textBox1.Size = new Size(257, 20);
             textBox1.TabIndex = 6;
-            textBox1.Text = "Archiver     Extraire";
+            textBox1.Text = "Archiver     Extraire      Partager ";
             // 
             // imageListIcons
             // 
@@ -132,17 +118,103 @@
             imageListIcons.Images.SetKeyName(2, "fichier.png");
             imageListIcons.Images.SetKeyName(3, "kecy.png");
             // 
+            // button1
+            // 
+            button1.Location = new Point(317, 35);
+            button1.Name = "button1";
+            button1.Size = new Size(75, 23);
+            button1.TabIndex = 8;
+            button1.Text = "button1";
+            button1.UseVisualStyleBackColor = true;
+            // 
+            // toolStrip1
+            // 
+            toolStrip1.AutoSize = false;
+            toolStrip1.ImageScalingSize = new Size(84, 74);
+            toolStrip1.Items.AddRange(new ToolStripItem[] { btnZip, btnUnzip, SeparatorReseau, btnShare, toolStripButton1, Autre, toolStripButton2 });
+            toolStrip1.Location = new Point(0, 0);
+            toolStrip1.Margin = new Padding(0, 10, 0, 0);
+            toolStrip1.Name = "toolStrip1";
+            toolStrip1.RenderMode = ToolStripRenderMode.Professional;
+            toolStrip1.RightToLeft = RightToLeft.No;
+            toolStrip1.Size = new Size(800, 81);
+            toolStrip1.Stretch = true;
+            toolStrip1.TabIndex = 9;
+            toolStrip1.Text = "toolStrip1";
+            // 
+            // btnZip
+            // 
+            btnZip.DisplayStyle = ToolStripItemDisplayStyle.Image;
+            btnZip.Image = Properties.Resources.Polish_20251123_1140236881;
+            btnZip.ImageTransparentColor = Color.Magenta;
+            btnZip.Name = "btnZip";
+            btnZip.Size = new Size(88, 78);
+            btnZip.Text = "toolStripButton1";
+            btnZip.Click += btnZip_Click;
+            // 
+            // btnUnzip
+            // 
+            btnUnzip.DisplayStyle = ToolStripItemDisplayStyle.Image;
+            btnUnzip.Image = Properties.Resources.dezip;
+            btnUnzip.ImageTransparentColor = Color.Magenta;
+            btnUnzip.Name = "btnUnzip";
+            btnUnzip.Size = new Size(88, 78);
+            btnUnzip.Text = "toolStripButton1";
+            btnUnzip.Click += btnUnzip_Click;
+            // 
+            // btnShare
+            // 
+            btnShare.DisplayStyle = ToolStripItemDisplayStyle.Image;
+            btnShare.Image = Properties.Resources.partage;
+            btnShare.ImageTransparentColor = Color.Magenta;
+            btnShare.Name = "btnShare";
+            btnShare.Size = new Size(88, 78);
+            btnShare.Text = "toolStripButton2";
+            btnShare.Click += this.btnShare_Click;
+            // 
+            // SeparatorReseau
+            // 
+            SeparatorReseau.BackColor = Color.OrangeRed;
+            SeparatorReseau.ForeColor = Color.OrangeRed;
+            SeparatorReseau.Name = "SeparatorReseau";
+            SeparatorReseau.Size = new Size(6, 81);
+            // 
+            // Autre
+            // 
+            Autre.BackColor = Color.OrangeRed;
+            Autre.ForeColor = Color.OrangeRed;
+            Autre.Name = "Autre";
+            Autre.Size = new Size(6, 81);
+            // 
+            // toolStripButton1
+            // 
+            toolStripButton1.DisplayStyle = ToolStripItemDisplayStyle.Image;
+            toolStripButton1.Image = Properties.Resources.recive;
+            toolStripButton1.ImageTransparentColor = Color.Magenta;
+            toolStripButton1.Name = "toolStripButton1";
+            toolStripButton1.Size = new Size(88, 78);
+            toolStripButton1.Text = "toolStripButton1";
+            // 
+            // toolStripButton2
+            // 
+            toolStripButton2.DisplayStyle = ToolStripItemDisplayStyle.Image;
+            toolStripButton2.Image = Properties.Resources.info;
+            toolStripButton2.ImageTransparentColor = Color.Magenta;
+            toolStripButton2.Name = "toolStripButton2";
+            toolStripButton2.Size = new Size(88, 78);
+            toolStripButton2.Text = "toolStripButton2";
+            // 
             // Form1
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
             BackColor = Color.White;
             ClientSize = new Size(800, 481);
+            Controls.Add(toolStrip1);
+            Controls.Add(button1);
             Controls.Add(textBox1);
             Controls.Add(btnUp);
-            Controls.Add(btnUnzip);
             Controls.Add(txtPath);
-            Controls.Add(btnZip);
             Controls.Add(treeViewFolders);
             Controls.Add(listViewFiles);
             Icon = (Icon)resources.GetObject("$this.Icon");
@@ -150,6 +222,8 @@
             StartPosition = FormStartPosition.CenterScreen;
             Text = "Zip.Keyce (DotKeyce 1.0)";
             Load += Form1_Load;
+            toolStrip1.ResumeLayout(false);
+            toolStrip1.PerformLayout();
             ResumeLayout(false);
             PerformLayout();
         }
@@ -158,11 +232,18 @@
 
         private ListView listViewFiles;
         private TreeView treeViewFolders;
-        private Button btnZip;
         private TextBox txtPath;
-        private Button btnUnzip;
         private Button btnUp;
         private TextBox textBox1;
         private ImageList imageListIcons;
+        private Button button1;
+        private ToolStrip toolStrip1;
+        private ToolStripButton btnZip;
+        private ToolStripButton btnUnzip;
+        private ToolStripButton btnShare;
+        private ToolStripSeparator SeparatorReseau;
+        private ToolStripSeparator Autre;
+        private ToolStripButton toolStripButton1;
+        private ToolStripButton toolStripButton2;
     }
 }
