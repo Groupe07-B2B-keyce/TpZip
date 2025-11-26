@@ -11,30 +11,42 @@ namespace Tp
 {
     public partial class Form1 : Form
     {
+        private string receivedFilePath = string.Empty; // Chemin du dernier fichier reçu pour la fonction "coller"
         private UdpClient udpDiscovery;
         private TcpListener fileReceiver;
         private const int UDP_PORT = 50010;
         private const int TCP_PORT = 50020;
+        private const int UDP_NOTIFICATION_PORT = 50030; // Nouveau port pour la notification
         public Form1()
         {
             InitializeComponent();
         }
         private void StartDiscoveryListener()
         {
+            // Listener pour la découverte (répond aux requêtes DISCOVER_KEYCE)
             udpDiscovery = new UdpClient(UDP_PORT);
 
             Thread t = new Thread(() =>
             {
                 while (true)
                 {
-                    IPEndPoint other = new IPEndPoint(IPAddress.Any, 0);
-                    byte[] data = udpDiscovery.Receive(ref other);
-                    string msg = Encoding.UTF8.GetString(data);
-
-                    if (msg == "DISCOVER_KEYCE")
+                    try
                     {
-                        byte[] reply = Encoding.UTF8.GetBytes("KEYCE_ALIVE");
-                        udpDiscovery.Send(reply, reply.Length, other);
+                        IPEndPoint other = new IPEndPoint(IPAddress.Any, 0);
+                        byte[] data = udpDiscovery.Receive(ref other);
+                        string msg = Encoding.UTF8.GetString(data);
+
+                        if (msg == "DISCOVER_KEYCE")
+                        {
+                            byte[] reply = Encoding.UTF8.GetBytes("KEYCE_ALIVE");
+                            // Répondre directement à l'expéditeur
+                            udpDiscovery.Send(reply, reply.Length, other);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        // Gérer les exceptions de l'UDP
+                        Console.WriteLine("Erreur dans StartDiscoveryListener: " + ex.Message);
                     }
                 }
             });
@@ -42,6 +54,54 @@ namespace Tp
             t.IsBackground = true;
             t.Start();
         }
+        // Cette fonction n'est plus utilisée dans l'architecture corrigée.
+        // Le récepteur TCP gère l'acceptation des connexions.
+        // Le transfert est initié par le récepteur (DownloadFile) qui se connecte à l'émetteur (SendFile).
+        // L'émetteur doit avoir un listener TCP pour accepter la connexion du récepteur.
+        // L'architecture précédente était confuse. Nous allons la simplifier.
+        //
+        // Nouvelle architecture :
+        // 1. Émetteur : Découvre les pairs (UDP 50010).
+        // 2. Émetteur : Pour chaque pair, appelle SendFile(ip, filePath).
+        // 3. SendFile : Se connecte au pair sur TCP_PORT (50020).
+        // 4. Récepteur : Doit avoir un listener TCP (StartFileReceiver) sur TCP_PORT (50020) pour accepter la connexion.
+        //
+        // L'ancienne fonction StartBroadcastListener est supprimée.
+        // Le récepteur TCP (StartFileReceiver) doit être modifié pour gérer la réception.
+        //
+        // private void StartBroadcastListener() { ... } // Supprimé ou commenté.
+
+        private void StartFileReceiver()
+        {
+            // Listener TCP pour recevoir les connexions des autres instances (quand elles appellent SendFile)
+            fileReceiver = new TcpListener(IPAddress.Any, TCP_PORT);
+            fileReceiver.Start();
+
+            while (true)
+            {
+                try
+                {
+                    // Accepter la connexion d'un client (un autre PC qui envoie un fichier)
+                    TcpClient client = fileReceiver.AcceptTcpClient();
+                    // Gérer la réception du fichier dans un thread séparé pour ne pas bloquer le listener
+                    Task.Run(() => ReceiveFile(client));
+                }
+                catch (Exception ex)
+                {
+                    // Gérer les exceptions du listener TCP
+                    Console.WriteLine("Erreur dans StartFileReceiver: " + ex.Message);
+                }
+            }
+        }
+        // Cette fonction semble être une tentative d'implémenter le client TCP pour le transfert.
+        // Dans l'architecture corrigée, le transfert est initié par l'émetteur (SendFile)
+        // et reçu par le récepteur (ReceiveFile).
+        // DownloadFile n'est plus nécessaire.
+        //
+        // private void DownloadFile(string ip, int port, string fileName) { ... } // Supprimé ou commenté.
+
+
+
         private List<IPAddress> DiscoverDevices()
         {
             List<IPAddress> found = new List<IPAddress>();
@@ -68,55 +128,53 @@ namespace Tp
 
             return found;
         }
-        private void StartFileReceiver()
-        {
-            fileReceiver = new TcpListener(IPAddress.Any, TCP_PORT);
-            fileReceiver.Start();
-
-            Thread t = new Thread(() =>
-            {
-                while (true)
-                {
-                    TcpClient client = fileReceiver.AcceptTcpClient();
-                    ReceiveFile(client);
-                }
-            });
-
-            t.IsBackground = true;
-            t.Start();
-        }
         private void ReceiveFile(TcpClient client)
         {
-            using var stream = client.GetStream();
-
-            byte[] nameLenBytes = new byte[4];
-            stream.Read(nameLenBytes, 0, 4);
-            int nameLen = BitConverter.ToInt32(nameLenBytes, 0);
-
-            byte[] nameBytes = new byte[nameLen];
-            stream.Read(nameBytes, 0, nameLen);
-            string fileName = Encoding.UTF8.GetString(nameBytes);
-
-            Invoke(() =>
+            try
             {
-                SaveFileDialog sfd = new SaveFileDialog();
-                sfd.FileName = fileName;
-                if (sfd.ShowDialog() != DialogResult.OK)
-                    return;
+                using var stream = client.GetStream();
 
-                using FileStream fs = new FileStream(sfd.FileName, FileMode.Create);
-                byte[] buffer = new byte[4096];
-                int br;
+                // 1. Lire la longueur du nom de fichier (4 octets)
+                byte[] nameLenBytes = new byte[4];
+                int bytesRead = stream.Read(nameLenBytes, 0, 4);
+                if (bytesRead != 4) throw new IOException("Erreur de lecture de la longueur du nom de fichier.");
+                int nameLen = BitConverter.ToInt32(nameLenBytes, 0);
 
-                while ((br = stream.Read(buffer, 0, buffer.Length)) > 0)
-                    fs.Write(buffer, 0, br);
+                // 2. Lire le nom de fichier
+                byte[] nameBytes = new byte[nameLen];
+                bytesRead = stream.Read(nameBytes, 0, nameLen);
+                if (bytesRead != nameLen) throw new IOException("Erreur de lecture du nom de fichier.");
+                string fileName = Encoding.UTF8.GetString(nameBytes);
 
-                MessageBox.Show("✔ Fichier reçu !");
+                // Définir le chemin de sauvegarde (par exemple, dans un dossier temporaire ou de téléchargement)
+                // Pour l'instant, on utilise le bureau comme dans l'ancien code, mais sans SaveFileDialog
+                string savePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Desktop), fileName);
+
+                using (FileStream fs = new FileStream(savePath, FileMode.Create))
+                {
+                    // 3. Lire le contenu du fichier
+                    stream.CopyTo(fs);
+                }
+
+                // 4. Notification et gestion du "coller"
                 Invoke(() =>
                 {
+                    // Stocker le chemin du fichier reçu pour la fonction "coller"
+                    receivedFilePath = savePath;
+
                     ShowNotification("Fichier reçu : " + fileName);
+                    MessageBox.Show("✔ Fichier reçu !");
                 });
-            });
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Erreur dans ReceiveFile: " + ex.Message);
+                Invoke(() => MessageBox.Show("Erreur lors de la réception du fichier : " + ex.Message));
+            }
+            finally
+            {
+                client.Close();
+            }
         }
         private void ShowNotification(string msg)
         {
@@ -130,8 +188,6 @@ namespace Tp
 
         private void Form1_Load(object sender, EventArgs e)
         {
-            StartDiscoveryListener();
-            StartFileReceiver();
             treeViewFolders.ImageList = imageListIcons;
             listViewFiles.SmallImageList = imageListIcons;
 
@@ -149,27 +205,42 @@ namespace Tp
                 treeViewFolders.Nodes.Add(node);
             }
 
-            // Dans BeforeExpand : sous-dossiers
+            // Dans BeforeExpand : sous-nœuds
             listViewFiles.Columns.Add("Nom", 400);
             listViewFiles.Columns.Add("Taille", 100);
+
+            // Démarrer les listeners réseau
+            StartDiscoveryListener();
+            Task.Run(() => StartFileReceiver()); // Doit être asynchrone pour ne pas bloquer l'UI
         }
         private void SendFile(string ip, string filePath)
         {
-            using TcpClient client = new TcpClient(ip, TCP_PORT);
-            using NetworkStream stream = client.GetStream();
+            try
+            {
+                using TcpClient client = new TcpClient(ip, TCP_PORT);
+                using NetworkStream stream = client.GetStream();
 
-            byte[] nameBytes = Encoding.UTF8.GetBytes(Path.GetFileName(filePath));
-            byte[] nameLen = BitConverter.GetBytes(nameBytes.Length);
+                // 1. Envoyer la longueur du nom de fichier (4 octets)
+                byte[] nameBytes = Encoding.UTF8.GetBytes(Path.GetFileName(filePath));
+                byte[] nameLen = BitConverter.GetBytes(nameBytes.Length);
 
-            stream.Write(nameLen, 0, 4);
-            stream.Write(nameBytes, 0, nameBytes.Length);
+                stream.Write(nameLen, 0, 4);
 
-            using FileStream fs = new FileStream(filePath, FileMode.Open);
-            byte[] buffer = new byte[4096];
-            int br;
+                // 2. Envoyer le nom de fichier
+                stream.Write(nameBytes, 0, nameBytes.Length);
 
-            while ((br = fs.Read(buffer, 0, buffer.Length)) > 0)
-                stream.Write(buffer, 0, br);
+                // 3. Envoyer le contenu du fichier
+                using FileStream fs = new FileStream(filePath, FileMode.Open);
+                fs.CopyTo(stream); // Utilisation de CopyTo pour un transfert plus simple et efficace
+
+                // Le client.Close() est appelé automatiquement par le 'using'
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Erreur lors de l'envoi du fichier à {ip}: {ex.Message}");
+                // Afficher un message d'erreur si l'envoi échoue pour un appareil
+                Invoke(() => MessageBox.Show($"Erreur lors de l'envoi du fichier à {ip}: {ex.Message}"));
+            }
         }
 
         private void treeViewFolders_AfterSelect(object sender, TreeViewEventArgs e)
@@ -518,9 +589,48 @@ namespace Tp
 
         }
 
-        private void btnShare_Click_Click(object sender, EventArgs e)
+        private void btnPaste_Click(object sender, EventArgs e)
         {
+            if (string.IsNullOrEmpty(receivedFilePath))
+            {
+                MessageBox.Show("Aucun fichier reçu à coller.");
+                return;
+            }
 
+            // Simuler le "coller" en déplaçant le fichier reçu dans le dossier courant
+            // (Le dossier courant est celui affiché dans txtPath)
+            string currentPath = txtPath.Text;
+            if (string.IsNullOrEmpty(currentPath) || !Directory.Exists(currentPath))
+            {
+                MessageBox.Show("Veuillez sélectionner un dossier de destination.");
+                return;
+            }
+
+            try
+            {
+                string fileName = Path.GetFileName(receivedFilePath);
+                string destinationPath = Path.Combine(currentPath, fileName);
+
+                // Vérifier si le fichier existe déjà et demander confirmation
+                if (File.Exists(destinationPath))
+                {
+                    if (MessageBox.Show($"Le fichier {fileName} existe déjà. Voulez-vous le remplacer ?", "Confirmation", MessageBoxButtons.YesNo) == DialogResult.No)
+                    {
+                        return;
+                    }
+                }
+
+                File.Move(receivedFilePath, destinationPath, true);
+                receivedFilePath = string.Empty; // Réinitialiser après le "coller"
+                MessageBox.Show($"Fichier collé avec succès dans : {destinationPath}");
+
+                // Recharger la vue pour afficher le nouveau fichier
+                LoadDirectory(currentPath);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Erreur lors du collage du fichier : " + ex.Message);
+            }
         }
 
         private void btnShare_Click(object sender, EventArgs e)
@@ -540,12 +650,11 @@ namespace Tp
                 MessageBox.Show("Aucun PC trouvé.");
                 return;
             }
-
-            // 2️⃣ Si plusieurs appareils → choisir
-            string selectedIp = devices[0].ToString(); // simplification
-
-            SendFile(selectedIp, file);
-            MessageBox.Show("✔ Fichier envoyé !");
+            foreach (var deviceIp in devices)
+            {
+                Task.Run(() => SendFile(deviceIp.ToString(), file));
+            }
+            MessageBox.Show($"✔ Fichier envoyé à {devices.Count} appareil(s) !");
         }
 
     }
