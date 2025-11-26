@@ -1,9 +1,15 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
-# Visual Studio Version 17
-VisualStudioVersion = 17.14.36623.8 d17.14
+# Visual Studio Version 18
+VisualStudioVersion = 18.3.11218.70 d18.3
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Tp", "Tp\Tp.csproj", "{150287BE-057C-4F16-AEB7-69D4B1781F1E}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Éléments de solution", "Éléments de solution", "{9959EBA8-8CF5-43E1-B375-78C6782D472B}"
+	ProjectSection(SolutionItems) = preProject
+		HuffmanCompressor.cs = HuffmanCompressor.cs
+		HuffmanNode.cs = HuffmanNode.cs
+	EndProjectSection
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
