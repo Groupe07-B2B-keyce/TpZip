@@ -30,6 +30,48 @@
         {
             components = new System.ComponentModel.Container();
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(Form1));
+
+            // ===== CRÉATION DES MENUS =====
+            menuStrip1 = new MenuStrip();
+            menuFichier = new ToolStripMenuItem("Fichier");
+            menuEdition = new ToolStripMenuItem("Édition");
+            menuOutils = new ToolStripMenuItem("Outils");
+            menuAide = new ToolStripMenuItem("Aide");
+
+            menuStrip1.BackColor = Color.White;
+            menuStrip1.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
+            menuStrip1.Items.AddRange(new ToolStripItem[]
+            {
+                menuFichier,
+                menuEdition,
+                menuOutils,
+                menuAide
+            });
+            menuStrip1.Location = new Point(0, 0);
+            menuStrip1.Name = "menuStrip1";
+            menuStrip1.Size = new Size(800, 28);
+            menuStrip1.TabIndex = 50;
+            menuStrip1.Text = "menuStrip1";
+
+            // Sous-menus Fichier
+            menuFichier.DropDownItems.Add("Nouveau");
+            menuFichier.DropDownItems.Add("Ouvrir");
+            menuFichier.DropDownItems.Add("Enregistrer");
+            menuFichier.DropDownItems.Add("Quitter");
+
+            // Sous-menus Édition
+            menuEdition.DropDownItems.Add("Copier");
+            menuEdition.DropDownItems.Add("Coller");
+            menuEdition.DropDownItems.Add("Supprimer");
+
+            // Outils
+            menuOutils.DropDownItems.Add("Options");
+
+            // Aide
+            menuAide.DropDownItems.Add("À propos");
+
+
+            // ===== CONTENU EXISTANT =====
             listViewFiles = new ListView();
             treeViewFolders = new TreeView();
             btnZip = new Button();
@@ -38,7 +80,9 @@
             btnUp = new Button();
             textBox1 = new TextBox();
             imageListIcons = new ImageList(components);
+
             SuspendLayout();
+
             // 
             // listViewFiles
             // 
@@ -69,7 +113,7 @@
             btnZip.BackgroundImage = Properties.Resources.Polish_20251123_114023688;
             btnZip.BackgroundImageLayout = ImageLayout.Stretch;
             btnZip.Cursor = Cursors.Hand;
-            btnZip.Location = new Point(12, 14);
+            btnZip.Location = new Point(12, 34);
             btnZip.Name = "btnZip";
             btnZip.Size = new Size(84, 74);
             btnZip.TabIndex = 2;
@@ -89,7 +133,7 @@
             // 
             btnUnzip.BackgroundImage = Properties.Resources.Screenshot_20251123_142340_Google;
             btnUnzip.BackgroundImageLayout = ImageLayout.Stretch;
-            btnUnzip.Location = new Point(102, 14);
+            btnUnzip.Location = new Point(102, 34);
             btnUnzip.Name = "btnUnzip";
             btnUnzip.Size = new Size(76, 74);
             btnUnzip.TabIndex = 4;
@@ -131,6 +175,7 @@
             imageListIcons.Images.SetKeyName(1, "disque.png");
             imageListIcons.Images.SetKeyName(2, "fichier.png");
             imageListIcons.Images.SetKeyName(3, "kecy.png");
+
             // 
             // Form1
             // 
@@ -138,6 +183,11 @@
             AutoScaleMode = AutoScaleMode.Font;
             BackColor = Color.White;
             ClientSize = new Size(800, 481);
+
+            // AJOUT DU MENU
+            Controls.Add(menuStrip1);
+
+            // AJOUT DES AUTRES CONTRÔLES
             Controls.Add(textBox1);
             Controls.Add(btnUp);
             Controls.Add(btnUnzip);
@@ -145,16 +195,24 @@
             Controls.Add(btnZip);
             Controls.Add(treeViewFolders);
             Controls.Add(listViewFiles);
+
             Icon = (Icon)resources.GetObject("$this.Icon");
             Name = "Form1";
             StartPosition = FormStartPosition.CenterScreen;
             Text = "Zip.Keyce (DotKeyce 1.0)";
             Load += Form1_Load;
+
             ResumeLayout(false);
             PerformLayout();
         }
 
         #endregion
+
+        private MenuStrip menuStrip1;
+        private ToolStripMenuItem menuFichier;
+        private ToolStripMenuItem menuEdition;
+        private ToolStripMenuItem menuOutils;
+        private ToolStripMenuItem menuAide;
 
         private ListView listViewFiles;
         private TreeView treeViewFolders;
